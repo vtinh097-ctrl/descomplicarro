@@ -261,6 +261,12 @@ function sw_itens_comuns( $corpo_html, $limite ) {
 			while ( $no ) {
 				if ( XML_ELEMENT_NODE === $no->nodeType && 'p' === $no->nodeName ) {
 					$texto_item = trim( wp_strip_all_tags( $dom_corpo->saveHTML( $no ) ) );
+					// Crédito/legenda de foto escrito como parágrafo comum (ex.:
+					// "Crédito: Acervo cedido por…", "Figura 1 — …") não é o
+					// primeiro parágrafo de texto da seção: pula para o próximo.
+					if ( preg_match( '/^(cr[ée]ditos?|fotos?|imagens?|ilustra[çc][ãa]o|fonte)\s*:|^figura\s+\d/iu', $texto_item ) ) {
+						$texto_item = '';
+					}
 					if ( '' !== $texto_item ) {
 						break;
 					}
