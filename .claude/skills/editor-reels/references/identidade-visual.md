@@ -40,6 +40,9 @@ Valores iniciais conservadores. **Validar no primeiro teste real** com uma captu
 | `nota` | Correção ou ressalva em tela | DM Sans em caixa grafite, barra laranja |
 | `selo` | Contexto: evento, local, data (ex.: "Encontro de 27 anos · Maverick Clube de Curitiba") | Mesmo desenho do `termo`; entra no plano que MOSTRA o contexto (plano aberto do evento) |
 | `comparacao` | Analogia/equivalência em tabela curta ("luz da injeção = febre") | Caixa grafite com fio laranja; cabeçalho de colunas em laranja; esquerda Space Grotesk caixa alta, direita DM Sans, "=" laranja; linhas entram em sequência; corpo 56 (≥50 para ler no celular); entra no momento da conclusão |
+| `tag` | Identificação discreta (ex.: "PARCERIA PAGA · @perfil" em publi) | DM Sans ~30, off-white ~80%, fundo grafite translúcido; abaixo dos 220 px do topo |
+| `etiqueta` | Selo curto de destaque (ex.: "POUCAS VAGAS") | Space Grotesk caixa alta, fundo laranja, texto off-white; pequeno, perto do rosto sem cobrir a boca |
+| `painel` | Card de informação estruturada (curso, CTA final) | Grafite com moldura fina off-white; linhas com fonte/cor/tamanho próprios; logos (PNG) por cima via B-roll `flutuante` com `sobre_textos: true` |
 | `cartela` | Virada de bloco ou cobrir imagem inutilizável (ex.: alguém atravessando a lente) sem perder a fala | Tela grafite, frase em Space Grotesk, fio laranja; legenda continua por cima |
 | `cartela_final` | Encerramento/CTA | Tela grafite, "ENTENDA. QUESTIONE. DECIDA." empilhado com ponto final laranja, CTA |
 
@@ -61,6 +64,9 @@ Regras: um gráfico por vez (além da legenda); entrada/saída com fade de 150 m
 - Opcional: card do documento-chave (mesmo estilo do vídeo, com marcação), longe de rostos e gestos.
 - Todo texto dentro do recorte da **grade do perfil (3:4 central, y 240–1680)** e fora da interface do Reels — o script gera `_grade.jpg` (como aparece no perfil) e `_zonas.jpg`, e avisa se algo sair.
 - Entregar 2 variantes quando houver escolha real (ex.: com e sem documento).
+
+## Logos de parceiros (publi)
+Só o arquivo oficial (PNG transparente), pequeno, uma vez ("em parceria com"), por cima do card (`sobre_textos: true`, senão fica sob a caixa grafite). Nunca usar as cores do parceiro como cor de tela nem imitar o logotipo; sem arquivo, escrever o nome em DM Sans. Publi: tag "PARCERIA PAGA · @perfil" no gancho e no card final, além do rótulo do Instagram.
 
 ## Logotipo (oficial — recebido em 25/11/2026)
 Arquivos em `assets/logo/` (PNG transparente, 3000 px):

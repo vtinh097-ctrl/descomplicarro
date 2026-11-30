@@ -235,6 +235,7 @@ def main():
     ap.add_argument("--modelo", choices=["A", "B", "C"], default="A", help="A = padrão aprovado (25/11/2026)")
     ap.add_argument("--y-titulo", type=int, default=0, help="topo do título (0 = automático, terço inferior)")
     ap.add_argument("--tamanho", type=int, default=100)
+    ap.add_argument("--tag", default="", help="identificação pequena sob o logo (ex.: PARCERIA PAGA · @perfil)")
     ap.add_argument("--card")
     ap.add_argument("--card-girar", type=float, default=0)
     ap.add_argument("--card-recorte")
@@ -252,6 +253,17 @@ def main():
         im, cbox = draw_card(im, a.card, a.card_girar, fl(a.card_recorte), fl(a.card_marcar),
                              tuple(int(x) for x in a.card_pos.split(",")), a.card_largura, cfg)
     im, (ty0, ty1), mbox = compose(im, a, cfg)
+    if a.tag and mbox:
+        # tag discreta logo abaixo da marca: DM Sans, off-white ~80%, fundo grafite translúcido
+        from PIL import ImageDraw as _D
+        ft = font("DMSans-Medium.ttf", 28)
+        tx, ty = mbox[0] - 16, mbox[3] + 30
+        tw = ft.getlength(a.tag)
+        ov = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        _D.Draw(ov).rectangle([tx, ty, tx + tw + 28, ty + 46], fill=rgb(cfg["marca"]["grafite"]) + (200,))
+        im = Image.alpha_composite(im.convert("RGBA"), ov)
+        _D.Draw(im).text((tx + 14, ty + 7), a.tag, font=ft, fill=rgb(cfg["marca"]["offwhite"]) + (205,))
+        im = im.convert("RGB")
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     im.save(out, quality=95)

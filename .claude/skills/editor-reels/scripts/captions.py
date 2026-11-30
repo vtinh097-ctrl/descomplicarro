@@ -232,6 +232,14 @@ def cmd_lint(proj, args, quiet=False):
         d = g["fim"] - g["inicio"]
         words = len(re.findall(r"\w+", " ".join(str(g.get(k, "")) for k in
                                                 ("texto", "valor", "rotulo", "termo", "explicacao", "apoio", "cta"))))
+        if g["tipo"] == "painel":
+            for ln in g["linhas"]:
+                if ln.get("texto"):
+                    fam, bold = ("Space Grotesk", True) if ln.get("fonte") == "titulo" else ("DM Sans 14pt Medium", False)
+                    tw = _meas.width(ln["texto"].upper() if bold else ln["texto"], fam, bold, ln.get("tamanho", 40))
+                    if tw + 2 * g.get("padding", 36) > g["largura"]:
+                        add("FALHA", gid, f"linha «{ln['texto']}» não cabe no painel ({tw:.0f}px)")
+            words += len(re.findall(r"\w+", " ".join(ln.get("texto", "") for ln in g["linhas"])))
         if g["tipo"] in ("termo", "selo"):
             st_t = cfg["graficos"]["termo"]
             xt = g.get("x", 126)
@@ -409,7 +417,8 @@ def cmd_ass(proj, args):
             if g.get("ponto_laranja", True) and body.endswith("."):
                 body = body[:-1] + "{\\1c" + hi_c + "&}.{\\1c" + base_c + "&}"
             y = g.get("y", st["y_topo"])  # subir/descer para não cobrir rostos
-            E(3, a, b, "Titulo", f"{{\\fad({fi},{fo})\\move({cx:.0f},{y + 14},{cx:.0f},{y},0,220)}}{body}")
+            tx = g.get("x", cx)  # centro horizontal (mover para o lado livre do quadro)
+            E(3, a, b, "Titulo", f"{{\\fad({fi},{fo})\\move({tx:.0f},{y + 14},{tx:.0f},{y},0,220)}}{body}")
         elif t == "dado":
             st = gc["dado"]
             y = g.get("y", st["y_centro"])
@@ -447,6 +456,37 @@ def cmd_ass(proj, args):
                 E(3, a, b, "Rotulo", f"{{\\fad({fi},{fo})\\pos(90,{y})}}{esc(g['texto'].upper())}")
                 if g.get("apoio"):
                     E(3, a, b, "RotuloApoio", f"{{\\fad({fi},{fo})\\pos(90,{y + 12})}}{esc(g['apoio'])}")
+        elif t == "tag":
+            # identificação discreta (ex.: PARCERIA PAGA · @perfil): DM Sans, off-white ~80%, fundo grafite translúcido
+            sz = g.get("tamanho", 30)
+            E(6, a, b, "TermoApoio", f"{{\\fad({fi},{fo})\\an7\\fs{sz}\\1a&H33&\\3c{gra_c}&\\3a&H40&\\bord10"
+                                     f"\\pos({g.get('x', 90)},{g.get('y', 250)})}}{esc(g['texto'])}")
+        elif t == "etiqueta":
+            # selo pequeno de destaque com fundo laranja e texto off-white (ex.: POUCAS VAGAS)
+            sz = g.get("tamanho", 40)
+            E(6, a, b, "Termo", f"{{\\fad({fi},{fo})\\an5\\fs{sz}\\3c{hi_c}&\\3a&H00&\\bord14"
+                                f"\\pos({g['x']},{g['y']})}}{esc(g['texto'].upper())}")
+        elif t == "painel":
+            # card com moldura fina off-white sobre grafite; linhas com estilo próprio:
+            #   {"texto", "fonte": "titulo"|"texto", "cor": "offwhite"|"laranja", "tamanho"} ou {"espaco": px}
+            bx, by, bw = g["x"], g["y"], g["largura"]
+            pad = g.get("padding", 36)
+            alin = g.get("alinhamento", "esquerda")
+            hs = [ln.get("espaco") or int(ln.get("tamanho", 40) * 1.28) for ln in g["linhas"]]
+            bh = sum(hs) + 2 * pad
+            E(2, a, b, "Forma", f"{{\\fad({fi},{fo})}}" + rect(bx, by, bw, bh, gra_c, 0.06))
+            for rx, ry, rw, rh_ in ((bx, by, bw, 2), (bx, by + bh - 2, bw, 2), (bx, by, 2, bh), (bx + bw - 2, by, 2, bh)):
+                E(2, a, b, "Forma", f"{{\\fad({fi},{fo})}}" + rect(rx, ry, rw, rh_, base_c, 0.15))
+            y = by + pad
+            for ln, h_ in zip(g["linhas"], hs):
+                if ln.get("texto"):
+                    style = "Termo" if ln.get("fonte", "texto") == "titulo" else "TermoApoio"
+                    cor = hi_c if ln.get("cor") == "laranja" else base_c
+                    an, px = ("\\an8", bx + bw / 2) if alin == "centro" else ("\\an7", bx + pad)
+                    txt = esc(ln["texto"].upper() if style == "Termo" else ln["texto"])
+                    E(3, a, b, style, f"{{\\fad({fi},{fo}){an}\\bord0\\shad0\\fs{ln.get('tamanho', 40)}\\1c{cor}&"
+                                      f"{'\\1a&H33&' if ln.get('discreto') else ''}\\pos({px:.0f},{y})}}{txt}")
+                y += h_
         elif t == "comparacao":
             # tabela curta "A = B" (analogias, equivalências): caixa grafite, esquerda Space Grotesk caixa alta,
             # direita DM Sans, "=" laranja; linhas entram em sequência (escalonar, s)

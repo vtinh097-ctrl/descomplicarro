@@ -319,6 +319,7 @@ def main():
         a1 = max(float(x["inicio"]) + float(x["duracao"]) for x in brolls[g0:g1 + 1])
         dims[g0] = (a0, a1 - a0)
         k = g1 + 1
+    post_ass = []
     for j, b in enumerate(brolls):
         src = resolve(base, b["arquivo"])
         if not src.exists():
@@ -337,6 +338,11 @@ def main():
             inputs += ["-ss", f"{float(b.get('src_in', 0)):.3f}", "-t", f"{dur + 0.2:.3f}", "-i", str(src)]
             binf = media_info(src)
         if b.get("enquadramento", {}).get("modo") == "flutuante":
+            if b["enquadramento"].get("sobre_textos"):
+                # logos/selos que precisam ficar POR CIMA de cards e legendas: aplicados depois do ASS
+                post_ass.append((idx, j, b, src, dur))
+                idx += 1
+                continue
             float_overlay(fc, idx, j, b, src, cur, cfg, fps, dur, base, warn)
             cur = f"vb{j}"
             idx += 1
@@ -366,7 +372,13 @@ def main():
         idx += 1
 
     # 3c. textos (ASS) — fontes da marca embarcadas
-    fc.append(f"[{cur}]ass=filename='{ass_path}':fontsdir='{FONTS_DIR}',format=yuv420p[vout]")
+    fc.append(f"[{cur}]ass=filename='{ass_path}':fontsdir='{FONTS_DIR}',format=yuv420p[{'vass' if post_ass else 'vout'}]")
+    if post_ass:
+        cur = "vass"
+        for pidx, j, b, src, dur in post_ass:
+            float_overlay(fc, pidx, j, b, src, cur, cfg, fps, dur, base, warn)
+            cur = f"vb{j}"
+        fc.append(f"[{cur}]format=yuv420p[vout]")
 
     # 3d. voz
     au = proj.get("audio", {})
