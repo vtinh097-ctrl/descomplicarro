@@ -97,8 +97,20 @@ function sw_log( $msg ) {
 }
 
 function sw_baixar( $url_recurso ) {
-	$ctx = stream_context_create( array( 'http' => array( 'header' => "User-Agent: Mozilla/5.0\r\n", 'timeout' => 20 ) ) );
-	return @file_get_contents( $url_recurso, false, $ctx );
+	$opcoes = array( 'http' => array( 'header' => "User-Agent: Mozilla/5.0\r\n", 'timeout' => 20 ) );
+	// file_get_contents ignora HTTPS_PROXY. Em ambientes com proxy de saída
+	// obrigatório (ex.: sessões na nuvem), passa o proxy e o CA explicitamente;
+	// fora deles nada muda.
+	$proxy = getenv( 'HTTPS_PROXY' ) ?: getenv( 'https_proxy' );
+	if ( $proxy && preg_match( '#^https?://([^/]+)#', $proxy, $m ) ) {
+		$opcoes['http']['proxy']           = 'tcp://' . $m[1];
+		$opcoes['http']['request_fulluri'] = false;
+		$ca = getenv( 'SSL_CERT_FILE' ) ?: ( is_readable( '/root/.ccr/ca-bundle.crt' ) ? '/root/.ccr/ca-bundle.crt' : '' );
+		if ( $ca ) {
+			$opcoes['ssl'] = array( 'cafile' => $ca );
+		}
+	}
+	return @file_get_contents( $url_recurso, false, stream_context_create( $opcoes ) );
 }
 
 // ---------------------------------------------------------------------
@@ -173,6 +185,17 @@ mkdir( $pasta_tmp_imagens, 0777, true );
 function sw_baixar_imagem( $url_imagem, $pasta_tmp ) {
 	if ( ! $url_imagem ) {
 		return null;
+	}
+	// src relativo ("/wp-content/…" ou "//host/…"): completa com o
+	// esquema/domínio da própria matéria.
+	if ( ! preg_match( '#^https?://#i', $url_imagem ) ) {
+		global $url;
+		$base = parse_url( $url );
+		if ( 0 === strpos( $url_imagem, '//' ) ) {
+			$url_imagem = $base['scheme'] . ':' . $url_imagem;
+		} elseif ( 0 === strpos( $url_imagem, '/' ) ) {
+			$url_imagem = $base['scheme'] . '://' . $base['host'] . ( isset( $base['port'] ) ? ':' . $base['port'] : '' ) . $url_imagem;
+		}
 	}
 	$dados = sw_baixar( $url_imagem );
 	if ( ! $dados ) {
