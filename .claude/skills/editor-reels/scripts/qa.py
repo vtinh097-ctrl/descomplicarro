@@ -319,6 +319,40 @@ def check_ressalvas(rep, proj):
             rep.add("OK", "conteúdo", f"fonte {key}: ressalvas na montagem e nenhum corte no meio de palavra")
 
 
+def check_ocultar(rep, out, proj):
+    """Para cada região ocultada com 'modelo' (recorte do que deve sumir), procura o modelo no vídeo final."""
+    items = [o for o in proj.get("ocultar", []) if o.get("modelo")]
+    if not items:
+        return
+    try:
+        import cv2
+        import numpy as np
+    except ImportError:
+        rep.add("ALERTA", "ocultar", "OpenCV ausente — conferir a ocultação só visualmente")
+        return
+    for o in items:
+        tg = cv2.cvtColor(cv2.imread(str(resolve(proj["_base"], o["modelo"]))), cv2.COLOR_BGR2GRAY)
+        a, b = float(o["inicio"]), float(o["fim"])
+        p = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", f"{a:.3f}", "-t", f"{b - a:.3f}",
+                            "-i", str(out), "-vf", "fps=10,format=gray", "-f", "rawvideo", "-"], capture_output=True)
+        W, H = proj["_cfg"]["video"]["largura"], proj["_cfg"]["video"]["altura"]
+        fr = np.frombuffer(p.stdout, np.uint8)
+        n = fr.size // (W * H)
+        worst = 0.0
+        # procura só na região ocultada (com folga): no quadro inteiro, formas parecidas geram falso positivo
+        m = 80
+        x0, y0 = max(0, int(o["x"]) - m), max(0, int(o["y"]) - m)
+        x1, y1 = min(W, int(o["x"]) + int(o["w"]) + m), min(H, int(o["y"]) + int(o["h"]) + m)
+        for k in range(n):
+            g = fr[k * W * H:(k + 1) * W * H].reshape(H, W)[y0:y1, x0:x1]
+            for sc in (0.9, 1.0, 1.1):
+                t = cv2.resize(tg, None, fx=sc, fy=sc)
+                worst = max(worst, float(cv2.minMaxLoc(cv2.matchTemplate(g, t, cv2.TM_CCOEFF_NORMED))[1]))
+        lim = o.get("limiar", 0.7)
+        rep.add("FALHA" if worst >= lim else "OK", "ocultar",
+                f"«{o.get('nota', o['modelo'])}»: maior semelhança no vídeo final {worst:.2f} (limite {lim}) em {n} quadros")
+
+
 def safe_overlay(png, cfg, out_png):
     try:
         from PIL import Image, ImageDraw
@@ -424,6 +458,7 @@ def main():
     check_image(rep, out, proj, cfg)
     check_text(rep, proj)
     check_ressalvas(rep, proj)
+    check_ocultar(rep, out, proj)
     sheets = previews(out, proj, cfg, qdir)
     status = rep.worst()
     manual = [

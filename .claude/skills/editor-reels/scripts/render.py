@@ -300,8 +300,17 @@ def main():
         fc.append("[vcat0]null[vcat]")
         fc.append("[acat0]anull[acat]")
 
-    # 3b. B-roll
+    # 3a'. ocultar: regiões desfocadas por intervalo (placas, marcas, dados pessoais) — antes de B-roll e textos
     cur = "vcat"
+    for k, oc in enumerate(proj.get("ocultar", [])):
+        x, y, w, h = (int(oc[c]) for c in ("x", "y", "w", "h"))
+        a, b = float(oc["inicio"]), float(oc["fim"])
+        fc.append(f"[{cur}]split=2[oca{k}][ocb{k}]")
+        fc.append(f"[ocb{k}]crop={w}:{h}:{x}:{y},boxblur=luma_radius={max(8, min(w, h) // 4)}:luma_power=3[ocr{k}]")
+        fc.append(f"[oca{k}][ocr{k}]overlay={x}:{y}:enable='between(t,{a:.3f},{b:.3f})'[oc{k}]")
+        cur = f"oc{k}"
+
+    # 3b. B-roll
     amb = []
     # agrupa cards encadeados (próximo começa até 0,3 s após o fim do anterior) num só escurecimento
     brolls = proj.get("broll", [])

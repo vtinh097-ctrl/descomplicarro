@@ -44,6 +44,7 @@ Modelo completo: `templates/projeto.exemplo.json`. Tempos de `segmentos` são **
 - `graficos[]`: `tipo` (titulo, termo, dado, rotulo [`lado`], capitulo, nota, cartela, cartela_final), `inicio`, `fim`, textos do tipo, `destaques`
 - `destaques_globais`: termos destacados em laranja em qualquer bloco de legenda
 - `transicao_cortes`: `{"tipo": "dissolve", "duracao": 0.13}` — dissolução curta em TODOS os cortes (corte silencioso com plano fixo); usa os quadros de silêncio após cada corte, então a sincronia não muda
+- `ocultar`: `[{"inicio", "fim", "x", "y", "w", "h", "modelo", "nota"}]` — desfoca uma região (placa, marca de terceiro, dado pessoal) no intervalo da saída, antes de B-roll e textos. Procedimento: recortar o que deve sumir como `modelo` (PNG), rastrear com OpenCV (`matchTemplate`, várias escalas) em TODOS os quadros dos trechos usados, descartar falsos positivos olhando o melhor candidato de cada trecho, cobrir a trajetória inteira com folga (incluindo os quadros da dissolução). O QA procura o `modelo` na região ocultada do vídeo final e dá FALHA se a semelhança for ≥ 0,7.
 - `cauda_s`: segundos extras em grafite no final (para a cartela entrar depois da última palavra)
 - `audio`: sobrescritas da cadeia de voz · `musica`: `arquivo`, `autorizada`, `licenca`, `volume_db`, `ducking`
 - `exportacao`: `fps`, `largura`, `altura`, `crf`, `preset` (alternativas)
