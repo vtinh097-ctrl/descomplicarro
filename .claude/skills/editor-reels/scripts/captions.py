@@ -483,7 +483,7 @@ def cmd_ass(proj, args):
                     style = "Termo" if ln.get("fonte", "texto") == "titulo" else "TermoApoio"
                     cor = hi_c if ln.get("cor") == "laranja" else base_c
                     an, px = ("\\an8", bx + bw / 2) if alin == "centro" else ("\\an7", bx + pad)
-                    txt = esc(ln["texto"].upper() if style == "Termo" else ln["texto"])
+                    txt = esc(ln["texto"].upper() if style == "Termo" and ln.get("caixa_alta", True) else ln["texto"])
                     E(3, a, b, style, f"{{\\fad({fi},{fo}){an}\\bord0\\shad0\\fs{ln.get('tamanho', 40)}\\1c{cor}&"
                                       f"{'\\1a&H33&' if ln.get('discreto') else ''}\\pos({px:.0f},{y})}}{txt}")
                 y += h_
