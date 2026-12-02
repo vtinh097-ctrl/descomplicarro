@@ -15,6 +15,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class DC_Nav_Walker extends Walker_Nav_Menu {
 
+	/**
+	 * Abre a lista de subitens (menu suspenso/acordeão) de um item de 1º
+	 * nível. Só é chamado pelo WordPress quando esse item TEM filhos — itens
+	 * sem submenu continuam exatamente como antes (sem nenhuma marcação a
+	 * mais). O `id` bate com o `aria-controls` escrito em `start_el` para o
+	 * item pai, para o JS poder relacionar botão ↔ painel sem adivinhar.
+	 */
+	public function start_lvl( &$output, $depth = 0, $args = null ) {
+		$submenu_id = 'dc-submenu-' . $this->contador_submenu();
+		$output    .= '<ul class="sub-menu" id="' . esc_attr( $submenu_id ) . '">';
+	}
+
+	public function end_lvl( &$output, $depth = 0, $args = null ) {
+		$output .= '</ul>';
+	}
+
+	/** Contador simples (um por instância do walker) para gerar ids únicos entre os submenus da mesma navegação. */
+	private $indice_submenu = 0;
+	private function contador_submenu() {
+		return ++$this->indice_submenu;
+	}
+
 	public function start_el( &$output, $item, $depth = 0, $args = null, $id = 0 ) {
 		$classes   = array( 'site-nav__link' );
 		// Links para âncora (ex.: CONTATO -> /#contato) nunca são o item "atual":
@@ -27,14 +49,29 @@ class DC_Nav_Walker extends Walker_Nav_Menu {
 			$classes[] = 'is-current';
 		}
 
+		// 0 === $depth: só itens de 1º nível podem ter submenu (não suportamos
+		// mais de 2 níveis — não foi pedido, e simplificar evita um menu
+		// suspenso dentro de outro).
+		$tem_submenu = 0 === $depth && in_array( 'menu-item-has-children', $item->classes, true );
+
 		$attrs  = ' href="' . esc_url( $item->url ) . '"';
 		$attrs .= ' class="' . esc_attr( implode( ' ', $classes ) ) . '"';
 		if ( $is_current ) {
 			$attrs .= ' aria-current="page"';
 		}
 
-		$output .= '<li>';
+		$output .= '<li' . ( $tem_submenu ? ' class="menu-item-has-children"' : '' ) . '>';
 		$output .= '<a' . $attrs . '>' . esc_html( $item->title ) . '</a>';
+
+		if ( $tem_submenu ) {
+			// O id real do <ul class="sub-menu"> só é conhecido quando start_lvl()
+			// roda, LOGO DEPOIS deste <a> — o próximo índice gerado por
+			// contador_submenu() é exatamente o que start_lvl vai usar.
+			$proximo_id = 'dc-submenu-' . ( $this->indice_submenu + 1 );
+			$output    .= '<button type="button" class="submenu-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="' . esc_attr( $proximo_id ) . '" aria-label="Abrir submenu de ' . esc_attr( $item->title ) . '">'
+				. '<span class="submenu-toggle__seta" aria-hidden="true"></span>'
+				. '</button>';
+		}
 	}
 
 	public function end_el( &$output, $item, $depth = 0, $args = null ) {

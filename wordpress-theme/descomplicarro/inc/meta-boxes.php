@@ -47,6 +47,15 @@ function dc_register_meta_boxes() {
 	if ( $front_id && get_the_ID() === $front_id ) {
 		add_meta_box( 'dc_home_conteudo', 'Conteúdo — Home', 'dc_render_meta_box_home', 'page', 'normal', 'high' );
 	}
+
+	// Oportunidades Automotivas usa o template genérico "page.php" (sem
+	// "Template Name" próprio — ver a auditoria que concluiu não haver
+	// necessidade técnica de um template dedicado), por isso é identificada
+	// pelo slug, e não pelo mapa acima — assim nenhuma outra página comum
+	// ganha este metabox por engano.
+	if ( is_page( 'oportunidades-automotivas' ) ) {
+		add_meta_box( 'dc_oportunidades_conteudo', 'Conteúdo — Oportunidades Automotivas (atalhos internos)', 'dc_render_meta_box_oportunidades', 'page', 'normal', 'high' );
+	}
 }
 
 add_action( 'save_post', 'dc_save_meta_boxes' );
@@ -287,6 +296,11 @@ function dc_render_meta_box_motoristas( $post ) {
 	dc_admin_image( $post, 'dc_motoristas_imagem', 'Imagem de abertura' );
 	dc_admin_caption( $post, 'dc_motoristas_imagem_legenda', 'Legenda da imagem' );
 
+	dc_admin_repeater( $post, 'dc_motoristas_solucoes_nav', 'N.01 — Conheça nossas soluções (atalhos)', array(
+		'label'   => array( 'label' => 'Texto do botão', 'type' => 'text' ),
+		'destino' => array( 'label' => 'Destino (URL completa, ou #id de uma seção desta mesma página)', 'type' => 'text' ),
+	), 'Deixe a lista vazia para manter os dois atalhos padrão (MATCH AUTOMOTIVO → #match-automotivo · GI CONECTA → #gi-conecta).' );
+
 	dc_admin_section_title( 'N.02 — Nossas modalidades (cabeçalho da seção)' );
 	dc_admin_text( $post, 'dc_modalidades_heading', 'Título da seção' );
 	dc_admin_textarea( $post, 'dc_modalidades_intro', 'Introdução (opcional)', '', 2 );
@@ -356,7 +370,7 @@ function dc_render_meta_box_motoristas( $post ) {
 		array( 'dc_match_botao_url', 'dc_motoristas_ad1_url', 'dc_motoristas_ad2_url' ),
 		array( 'dc_motoristas_imagem', 'dc_match_imagem', 'dc_gi_imagem', 'dc_motoristas_ad1_imagem', 'dc_motoristas_ad2_imagem', 'dc_checklist_pdf' ),
 		array( 'dc_motoristas_ad1_ativo', 'dc_motoristas_ad2_ativo' ),
-		array(),
+		array( 'dc_motoristas_solucoes_nav' ),
 		array( 'dc_motoristas_imagem_legenda', 'dc_match_imagem_legenda', 'dc_gi_imagem_legenda' )
 	);
 }
@@ -368,6 +382,11 @@ function dc_render_meta_box_oficinas( $post ) {
 	dc_admin_section_title( 'N.00 (novo) — Abertura' );
 	dc_admin_text( $post, 'dc_oficinas_novo_titulo', 'Título (H1)' );
 	dc_admin_textarea( $post, 'dc_oficinas_novo_texto', 'Parágrafos (um por linha)', '', 3 );
+
+	dc_admin_repeater( $post, 'dc_atalhos_internos', 'Atalhos internos (tira de links logo após a abertura)', array(
+		'label'   => array( 'label' => 'Texto do botão', 'type' => 'text' ),
+		'destino' => array( 'label' => 'Destino (URL completa, ou #id de uma seção desta mesma página)', 'type' => 'text' ),
+	), 'Sugestão: Empresas parceiras → #ecossistema-heading · Conhecimento técnico → #oficinas-tecnica-heading · Credencie sua oficina → #oficinas-gi-novo-heading · Seja uma empresa parceira → #oficinas-novas-parcerias-heading. Deixe a lista vazia para não exibir nenhuma tira de atalhos.' );
 
 	dc_admin_section_title( 'N.01 (novo) — Nosso Ecossistema' );
 	dc_admin_text( $post, 'dc_oficinas_ecossistema_titulo', 'Título da seção' );
@@ -463,7 +482,7 @@ function dc_render_meta_box_oficinas( $post ) {
 		array( 'dc_pack_botao_url', 'dc_oficinas_gi_botao_url', 'dc_qrcar_url', 'dc_oficinas_ad_url' ),
 		array( 'dc_oficinas_imagem', 'dc_qrcar_imagem', 'dc_ml_imagem', 'dc_oficinas_ad_imagem' ),
 		array( 'dc_parceiros_ativo', 'dc_oficinas_ad_ativo', 'dc_oficinas_treinamentos_ativo' ),
-		array( 'dc_oficinas_formacao', 'dc_ml_acessos' ),
+		array( 'dc_oficinas_formacao', 'dc_ml_acessos', 'dc_atalhos_internos' ),
 		array( 'dc_oficinas_imagem_legenda', 'dc_qrcar_imagem_legenda', 'dc_ml_imagem_legenda' )
 	);
 }
@@ -478,6 +497,11 @@ function dc_render_meta_box_palestras( $post ) {
 	dc_admin_textarea( $post, 'dc_palestras_forte', 'Parágrafo de destaque', '', 2 );
 	dc_admin_image( $post, 'dc_palestras_imagem', 'Imagem de abertura' );
 	dc_admin_caption( $post, 'dc_palestras_imagem_legenda', 'Legenda da imagem' );
+
+	dc_admin_repeater( $post, 'dc_atalhos_internos', 'Atalhos internos (tira de links logo após a abertura)', array(
+		'label'   => array( 'label' => 'Texto do botão', 'type' => 'text' ),
+		'destino' => array( 'label' => 'Destino (URL completa, ou #id de uma seção desta mesma página)', 'type' => 'text' ),
+	), 'Sugestão: Formatos de contratação → #formatos-heading · Temas disponíveis → #temas-heading · DOMINIUM → #dominium-heading. Deixe a lista vazia para não exibir nenhuma tira de atalhos.' );
 
 	dc_admin_section_title( 'N.01 — Formatos' );
 	dc_admin_text( $post, 'dc_formatos_heading', 'Título da seção' );
@@ -544,8 +568,31 @@ function dc_render_meta_box_palestras( $post ) {
 		array(),
 		array( 'dc_palestras_imagem', 'dc_equipe_giovana_imagem', 'dc_equipe_vitor_imagem' ),
 		array( 'dc_experiencias_ativo' ),
-		array( 'dc_formatos_lista', 'dc_temas_lista', 'dc_dominium_galeria', 'dc_experiencias_galeria' ),
+		array( 'dc_formatos_lista', 'dc_temas_lista', 'dc_dominium_galeria', 'dc_experiencias_galeria', 'dc_atalhos_internos' ),
 		array( 'dc_palestras_imagem_legenda', 'dc_equipe_giovana_imagem_legenda', 'dc_equipe_vitor_imagem_legenda' )
+	);
+}
+
+/* ==========================================================================
+   OPORTUNIDADES AUTOMOTIVAS (page.php — slug oportunidades-automotivas)
+   Página pública já publicada com o shortcode [dco_oportunidades] (ver
+   auditoria aprovada — sem template dedicado nem alteração do plugin). O
+   único conteúdo administrável aqui é a tira de atalhos internos; o resto
+   da página (título, descrição do cabeçalho, formulários) já é tratado em
+   page.php e no próprio plugin.
+   ========================================================================== */
+function dc_render_meta_box_oportunidades( $post ) {
+	dc_admin_repeater( $post, 'dc_atalhos_internos', 'Atalhos internos (tira de links logo após a abertura)', array(
+		'label'   => array( 'label' => 'Texto do botão', 'type' => 'text' ),
+		'destino' => array( 'label' => 'Destino (URL completa, ou #id de uma seção desta mesma página)', 'type' => 'text' ),
+	), 'Sugestão: Buscar vagas → #busca-vagas · Buscar profissionais → #busca-curriculos · Cadastrar currículo → ?dco_acao=cadastrar_curriculo · Publicar uma vaga → ?dco_acao=cadastrar_vaga · Gerenciar meu cadastro → ?dco_acao=solicitar_gestao. Deixe a lista vazia para não exibir nenhuma tira de atalhos.' );
+
+	dc_meta_box_footer(
+		array(),
+		array(),
+		array(),
+		array(),
+		array( 'dc_atalhos_internos' )
 	);
 }
 

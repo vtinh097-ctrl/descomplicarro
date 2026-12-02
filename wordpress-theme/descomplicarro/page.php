@@ -21,6 +21,10 @@ get_header();
     </div>
   </section>
 
+  <?php if ( is_page( 'oportunidades-automotivas' ) ) : ?>
+  <?php dc_atalhos_internos(); ?>
+  <?php endif; ?>
+
   <section class="section section--offwhite">
     <div class="container">
       <div class="bloco-texto__col">

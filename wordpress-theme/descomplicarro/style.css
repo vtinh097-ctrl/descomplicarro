@@ -4,7 +4,7 @@ Theme URI: https://descomplicarro.com.br
 Author: DESCOMPLICARRO
 Author URI: https://descomplicarro.com.br
 Description: Tema WordPress próprio do DESCOMPLICARRO. Reproduz fielmente a V1 aprovada (identidade grafite/off-white/laranja queimado, Space Grotesk + DM Sans, sistema editorial N.00/N.01) com administração de conteúdo pelo painel. Não é um redesign — é a migração técnica da V1 estática.
-Version: 1.2.2
+Version: 1.3.0
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 6.4
@@ -168,6 +168,19 @@ button:focus-visible {
 /* --------------------------------------------------------------------------
    3. LAYOUT / UTILITÁRIOS
    -------------------------------------------------------------------------- */
+/* Texto só para leitor de tela — ex.: o <label> do campo de busca geral. */
+.screen-reader-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .container {
   max-width: var(--container-max);
   margin-inline: auto;
@@ -359,7 +372,7 @@ button:focus-visible {
 .site-nav__list {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--space-sm);
 }
 
 .site-nav__link {
@@ -2348,4 +2361,359 @@ button:focus-visible {
 }
 @media (max-width: 720px) {
   .parceiros-grid { grid-template-columns: 1fr; gap: var(--space-lg); }
+}
+
+/* --------------------------------------------------------------------------
+   25. NAVEGAÇÃO — MENU SUSPENSO (submenus do menu principal)
+   Markup gerado por inc/nav-walker.php a partir de Aparência → Menus — um
+   <li class="menu-item-has-children"> só ganha o botão-seta e o <ul
+   class="sub-menu"> quando o item TEM subitens configurados no painel; um
+   item sem filhos continua idêntico ao que já era antes desta atualização.
+   -------------------------------------------------------------------------- */
+.site-nav__list > li {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.menu-item-has-children { position: relative; }
+
+.submenu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-left: var(--space-2xs);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.submenu-toggle__seta {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--color-orange);
+  transition: transform var(--transition-base);
+}
+
+.submenu-toggle[aria-expanded="true"] .submenu-toggle__seta {
+  transform: rotate(180deg);
+}
+
+.sub-menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (min-width: 1025px) {
+  .sub-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 220px;
+    width: max-content;
+    max-width: 320px;
+    margin-top: var(--space-xs);
+    padding: var(--space-xs) 0;
+    background-color: var(--color-offwhite);
+    border-top: 2px solid var(--color-orange);
+    box-shadow: 0 8px 24px rgba(37, 37, 37, 0.1);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition: opacity var(--transition-fast), transform var(--transition-fast), visibility var(--transition-fast);
+    z-index: var(--z-header);
+  }
+
+  /* Evita que o submenu dos últimos itens (à direita do cabeçalho) seja
+     cortado pela borda da tela — JS (main.js) mede o espaço disponível e
+     aplica esta classe quando necessário; sem JS, o alinhamento padrão à
+     esquerda já funciona para a maioria dos itens. */
+  .sub-menu.sub-menu--alinhar-direita {
+    left: auto;
+    right: 0;
+  }
+
+  .menu-item-has-children:hover > .sub-menu,
+  .menu-item-has-children.is-open > .sub-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  .sub-menu li {
+    display: block;
+  }
+
+  .sub-menu .site-nav__link {
+    display: block;
+    width: 100%;
+    padding: var(--space-xs) var(--space-md);
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: normal;
+  }
+
+  /* Dentro do submenu o sublinhado laranja de hover vira um fundo sutil —
+     o traço embaixo do texto (herdado de .site-nav__link) ficaria estranho
+     num item de largura cheia dentro de uma lista vertical. */
+  .sub-menu .site-nav__link::after { display: none; }
+  .sub-menu .site-nav__link:hover,
+  .sub-menu .site-nav__link:focus-visible {
+    color: var(--color-orange);
+    background-color: var(--color-graphite-08);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   26. NAVEGAÇÃO — MENU MOBILE, SUBMENUS EM ACORDEÃO
+   -------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .site-nav__list > li {
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .menu-item-has-children {
+    width: 100%;
+  }
+
+  /* A linha com o link + a seta precisa ocupar a largura toda, com a seta
+     encostada na borda direita — sem isso a área de toque da seta fica
+     colada no texto do link. */
+  .menu-item-has-children > a.site-nav__link {
+    /* flex-basis:0 (não "auto") é o que importa aqui: o algoritmo de quebra
+       de linha do flexbox decide "cabe nesta linha?" usando o tamanho
+       NATURAL (sem encolher) de cada item — com flex-basis:auto, um rótulo
+       longo como "PALESTRAS & WORKSHOPS" "reservava" sua largura inteira
+       nessa conta e empurrava a seta (.submenu-toggle) para a linha de
+       baixo, mesmo sobrando espaço após o texto quebrar. Com flex-basis:0,
+       o link sempre cabe ao lado da seta nessa decisão, e só DEPOIS cresce
+       para ocupar o espaço — o texto quebra dentro da própria caixa, a seta
+       nunca mais "foge" para outra linha. */
+    flex: 1 1 0%;
+    min-width: 0;
+  }
+
+  .site-nav__list > li.menu-item-has-children {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .submenu-toggle {
+    width: 44px;
+    height: 44px;
+  }
+
+  .submenu-toggle__seta {
+    border-left-width: 6px;
+    border-right-width: 6px;
+    border-top-width: 7px;
+    border-top-color: var(--color-offwhite);
+  }
+
+  .sub-menu {
+    flex-basis: 100%;
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height var(--transition-base);
+  }
+
+  .sub-menu li {
+    border-left: 2px solid var(--color-orange);
+    margin-left: var(--space-sm);
+  }
+
+  .sub-menu .site-nav__link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-left: var(--space-sm);
+    font-size: 1rem;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--color-offwhite-80);
+  }
+  .sub-menu .site-nav__link.is-current { color: var(--color-orange); }
+  .sub-menu .site-nav__link::after { display: none; }
+
+  /* .search-wrap cai dentro do painel deslizante, depois da lista de itens —
+     precisa de contraste próprio (o ícone é graphite por padrão, invisível
+     sobre o fundo graphite do acordeão) e de uma separação visual do menu. */
+  .site-nav .search-wrap {
+    margin-top: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: var(--border-width) solid var(--color-offwhite-15);
+  }
+  .site-nav .search-toggle {
+    color: var(--color-offwhite);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   27. ATALHOS INTERNOS — versão discreta (Para Oficinas, Palestras &
+   Workshops, Vagas & Currículos). Reaproveita .btn-bracket e a estrutura de
+   .solucoes-nav (Para Motoristas, preservada como está) — aqui sem a seção
+   própria com título grande, só a tira de atalhos logo após a abertura.
+   -------------------------------------------------------------------------- */
+.atalhos-internos-wrap {
+  padding-block: var(--space-md);
+  border-bottom: var(--border-width) solid var(--color-graphite-15);
+}
+
+.atalhos-internos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+}
+
+/* --------------------------------------------------------------------------
+   28. BUSCA GERAL — ícone no cabeçalho + caixa expansível
+   O .search-wrap fica DENTRO de <nav id="siteNav"> (depois do <ul>), não ao
+   lado dela — assim viaja junto com o menu: ao lado dos itens no desktop
+   (regra abaixo), dentro do painel deslizante no mobile (sem regra extra:
+   .site-nav não é flex no mobile, então .search-wrap só cai em bloco depois
+   da lista, igual a qualquer outro conteúdo do acordeão).
+   -------------------------------------------------------------------------- */
+@media (min-width: 1025px) {
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+
+  /* Com 8 itens + ícone de busca, o cabeçalho pode ficar justo em algumas
+     larguras — sem isso, um rótulo com 2-3 palavras quebraria NO MEIO
+     (ex.: "PALESTRAS" numa linha e "& WORKSHOPS" na outra). Preferimos que,
+     se precisar, o ITEM INTEIRO desça para uma 2ª linha, nunca o texto de
+     um único item quebrado ao meio. */
+  .site-nav__list {
+    flex-wrap: wrap;
+    row-gap: var(--space-xs);
+  }
+  .site-nav__link {
+    white-space: nowrap;
+  }
+}
+
+.search-wrap {
+  position: relative;
+  display: flex;
+}
+
+.search-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: var(--color-graphite);
+  flex-shrink: 0;
+}
+.search-toggle:hover,
+.search-toggle:focus-visible { color: var(--color-orange); }
+.search-toggle svg { width: 18px; height: 18px; }
+
+.search-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: min(360px, calc(100vw - var(--space-md) * 2));
+  margin-top: var(--border-width);
+  padding: var(--space-md);
+  background-color: var(--color-offwhite);
+  border-top: 2px solid var(--color-orange);
+  box-shadow: 0 8px 24px rgba(37, 37, 37, 0.1);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity var(--transition-fast), transform var(--transition-fast), visibility var(--transition-fast);
+  z-index: var(--z-header);
+}
+.search-panel.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.search-panel .searchform {
+  display: flex;
+  gap: var(--space-2xs);
+}
+.search-panel .searchform input[type="search"] {
+  flex: 1 1 auto;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--color-graphite);
+  background-color: var(--color-offwhite);
+  border: var(--border-width) solid var(--color-graphite-15);
+  padding: var(--space-xs) var(--space-sm);
+}
+.search-panel .searchform input[type="search"]:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 2px;
+}
+.search-panel .searchform button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  background: transparent;
+  border: 0;
+  color: var(--color-orange);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.search-panel .searchform button svg { width: 16px; height: 16px; }
+
+@media (max-width: 1024px) {
+  .search-panel {
+    left: var(--space-md);
+    right: var(--space-md);
+    width: auto;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   29. PÁGINA DE RESULTADOS DE BUSCA (search.php) — reaproveita a linguagem
+   visual dos cards já usados em Em Foco (emfoco-card / ultimas-grid).
+   -------------------------------------------------------------------------- */
+.busca-resultado-tipo {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: var(--fs-eyebrow);
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--color-orange);
+  margin-bottom: var(--space-2xs);
+}
+
+.busca-sem-resultado {
+  padding-block: var(--space-xl);
+}
+
+/* --------------------------------------------------------------------------
+   30. ÂNCORAS — compensação da altura do cabeçalho fixo (sticky)
+   Sem isso, rolar para #qualquer-id deixaria o início do conteúdo escondido
+   atrás do cabeçalho. O valor é generoso o bastante para a altura real do
+   header nos dois breakpoints (não precisa ser exato — só não pode ser menor).
+   -------------------------------------------------------------------------- */
+html {
+  scroll-padding-top: 90px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }

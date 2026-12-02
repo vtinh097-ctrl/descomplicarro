@@ -71,6 +71,8 @@ function dc_repeater_image_url( $item, $fallback = 'placeholder-photo.svg' ) {
     </div>
   </section>
 
+  <?php dc_atalhos_internos(); ?>
+
   <!-- BLOCO N.01 — FORMATOS -->
   <section class="section section--formatos section--offwhite" aria-labelledby="formatos-heading">
     <svg class="section-bg-graphic" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">

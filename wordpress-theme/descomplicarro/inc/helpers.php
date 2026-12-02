@@ -220,6 +220,36 @@ function dc_repeater( $key, $post_id = null ) {
 }
 
 /**
+ * Tira de "atalhos internos" (Para Oficinas, Palestras & Workshops, Vagas &
+ * Currículos, Oportunidades Automotivas) — mesma lista administrável criada
+ * com dc_admin_repeater() (ver inc/meta-boxes.php), aqui só renderizada.
+ * Reaproveita .btn-bracket (já usado em todo o site para CTAs) e o mesmo
+ * .atalhos-internos-wrap/.atalhos-internos definidos em style.css — nenhuma
+ * classe nova de botão foi criada. Não imprime nada se a lista estiver
+ * vazia (nenhuma página fica com uma tira em branco por padrão).
+ */
+function dc_atalhos_internos( $key = 'dc_atalhos_internos', $post_id = null ) {
+	$itens = dc_repeater( $key, $post_id );
+	if ( empty( $itens ) ) {
+		return;
+	}
+	echo '<div class="atalhos-internos-wrap"><nav class="atalhos-internos" aria-label="Atalhos desta página">';
+	foreach ( $itens as $item ) {
+		$label   = isset( $item['label'] ) ? $item['label'] : '';
+		$destino = isset( $item['destino'] ) ? $item['destino'] : '';
+		if ( $label === '' || $destino === '' ) {
+			continue;
+		}
+		printf(
+			'<a href="%1$s" class="btn-bracket"><span class="btn-bracket__bracket" aria-hidden="true">[</span><span class="btn-bracket__label">%2$s</span><span class="btn-bracket__bracket" aria-hidden="true">]</span></a>',
+			esc_url( $destino ),
+			esc_html( $label )
+		);
+	}
+	echo '</nav></div>';
+}
+
+/**
  * Lê um campo de LEGENDA DE IMAGEM. Diferente de dc_field(), distingue um
  * campo que nunca foi salvo (usa o texto padrão da V1) de um campo que o
  * administrador esvaziou de propósito (metadata_exists() continua

@@ -77,6 +77,8 @@ if ( $tecnica_termo ) {
     </div>
   </section>
 
+  <?php dc_atalhos_internos(); ?>
+
   <!-- N.01 — NOSSO ECOSSISTEMA -->
   <section class="section section--offwhite" aria-labelledby="ecossistema-heading">
     <div class="container">

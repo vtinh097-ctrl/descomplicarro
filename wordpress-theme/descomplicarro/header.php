@@ -77,6 +77,17 @@ $dc_logo_src = $dc_logo_id ? wp_get_attachment_image_src( $dc_logo_id, 'full' ) 
         dc_fallback_menu();
       }
       ?>
+      <div class="search-wrap">
+        <button type="button" class="search-toggle" id="searchToggle" aria-expanded="false" aria-controls="searchPanel" aria-label="Buscar no site">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <div class="search-panel" id="searchPanel">
+          <?php get_search_form(); ?>
+        </div>
+      </div>
     </nav>
 
   </div>

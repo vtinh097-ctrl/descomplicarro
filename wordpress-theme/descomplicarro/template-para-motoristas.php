@@ -35,12 +35,27 @@ get_header();
       <div class="section-index"><span>N.01</span><span class="section-index__line"></span><span>NOSSAS SOLUÇÕES</span></div>
       <div class="section-heading-row"><h2 id="solucoes-heading" class="section-heading">CONHEÇA NOSSAS SOLUÇÕES</h2></div>
       <nav class="solucoes-nav" aria-label="Soluções para motoristas">
-        <a href="#match-automotivo" class="btn-bracket">
-          <span class="btn-bracket__bracket" aria-hidden="true">[</span><span class="btn-bracket__label">MATCH AUTOMOTIVO</span><span class="btn-bracket__bracket" aria-hidden="true">]</span>
-        </a>
-        <a href="#gi-conecta" class="btn-bracket">
-          <span class="btn-bracket__bracket" aria-hidden="true">[</span><span class="btn-bracket__label">GI CONECTA</span><span class="btn-bracket__bracket" aria-hidden="true">]</span>
-        </a>
+        <?php
+        $dc_solucoes_nav = dc_repeater( 'dc_motoristas_solucoes_nav' );
+        if ( empty( $dc_solucoes_nav ) ) {
+          $dc_solucoes_nav = array(
+            array( 'label' => 'MATCH AUTOMOTIVO', 'destino' => '#match-automotivo' ),
+            array( 'label' => 'GI CONECTA', 'destino' => '#gi-conecta' ),
+          );
+        }
+        foreach ( $dc_solucoes_nav as $dc_item ) {
+          $dc_label   = isset( $dc_item['label'] ) ? $dc_item['label'] : '';
+          $dc_destino = isset( $dc_item['destino'] ) ? $dc_item['destino'] : '';
+          if ( $dc_label === '' || $dc_destino === '' ) {
+            continue;
+          }
+          printf(
+            '<a href="%1$s" class="btn-bracket"><span class="btn-bracket__bracket" aria-hidden="true">[</span><span class="btn-bracket__label">%2$s</span><span class="btn-bracket__bracket" aria-hidden="true">]</span></a>',
+            esc_url( $dc_destino ),
+            esc_html( $dc_label )
+          );
+        }
+        ?>
       </nav>
     </div>
   </section>
