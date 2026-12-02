@@ -4,7 +4,7 @@ Theme URI: https://descomplicarro.com.br
 Author: DESCOMPLICARRO
 Author URI: https://descomplicarro.com.br
 Description: Tema WordPress próprio do DESCOMPLICARRO. Reproduz fielmente a V1 aprovada (identidade grafite/off-white/laranja queimado, Space Grotesk + DM Sans, sistema editorial N.00/N.01) com administração de conteúdo pelo painel. Não é um redesign — é a migração técnica da V1 estática.
-Version: 1.3.0
+Version: 1.3.1
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 6.4
@@ -915,37 +915,6 @@ button:focus-visible {
   .abertura__image { aspect-ratio: 16 / 9; }
 
   .site-footer__inner { grid-template-columns: repeat(3, 1fr); gap: var(--space-md); }
-
-  /* Os sete itens do menu não cabem ao lado da logo até o desktop cheio;
-     o menu responsivo (hambúrguer) cobre tablet e mobile para evitar
-     rolagem horizontal no header */
-  .nav-toggle { display: flex; }
-
-  .site-nav {
-    position: fixed;
-    inset: 0;
-    top: 0;
-    z-index: var(--z-nav-overlay);
-    background-color: var(--color-graphite);
-    padding: calc(var(--space-2xl) + 2rem) var(--space-md) var(--space-md);
-    transform: translateX(100%);
-    transition: transform var(--transition-slow);
-    overflow-y: auto;
-  }
-
-  .site-nav.is-open { transform: translateX(0); }
-
-  .site-nav__list {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-md);
-  }
-
-  .site-nav__link {
-    font-size: 1.25rem;
-    color: var(--color-offwhite);
-  }
-  .site-nav__link.is-current { color: var(--color-orange); }
 }
 
 /* --------------------------------------------------------------------------
@@ -2364,6 +2333,45 @@ button:focus-visible {
 }
 
 /* --------------------------------------------------------------------------
+   24-B. NAVEGAÇÃO — ATIVAÇÃO DO MENU HAMBÚRGUER (≤ 1280px)
+   Breakpoint PRÓPRIO do menu (extraído do bloco "13. RESPONSIVO — TABLET",
+   que continua em 1024px para os demais ajustes de grade daquela seção,
+   sem relação com isto). Com 8 itens principais + seta + lupa, a fileira
+   única exigida pelo cliente só cabe sem rolagem horizontal a partir de
+   ~1260px de largura real de conteúdo — por isso o hambúrguer assume mais
+   cedo (1280px) em vez de arriscar uma 2ª fileira de itens ou texto cortado.
+   -------------------------------------------------------------------------- */
+@media (max-width: 1280px) {
+  .nav-toggle { display: flex; }
+
+  .site-nav {
+    position: fixed;
+    inset: 0;
+    top: 0;
+    z-index: var(--z-nav-overlay);
+    background-color: var(--color-graphite);
+    padding: calc(var(--space-2xl) + 2rem) var(--space-md) var(--space-md);
+    transform: translateX(100%);
+    transition: transform var(--transition-slow);
+    overflow-y: auto;
+  }
+
+  .site-nav.is-open { transform: translateX(0); }
+
+  .site-nav__list {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-md);
+  }
+
+  .site-nav__link {
+    font-size: 1.25rem;
+    color: var(--color-offwhite);
+  }
+  .site-nav__link.is-current { color: var(--color-orange); }
+}
+
+/* --------------------------------------------------------------------------
    25. NAVEGAÇÃO — MENU SUSPENSO (submenus do menu principal)
    Markup gerado por inc/nav-walker.php a partir de Aparência → Menus — um
    <li class="menu-item-has-children"> só ganha o botão-seta e o <ul
@@ -2373,7 +2381,6 @@ button:focus-visible {
 .site-nav__list > li {
   display: flex;
   align-items: center;
-  flex-shrink: 0;
 }
 
 .menu-item-has-children { position: relative; }
@@ -2410,7 +2417,7 @@ button:focus-visible {
   padding: 0;
 }
 
-@media (min-width: 1025px) {
+@media (min-width: 1281px) {
   .sub-menu {
     position: absolute;
     top: 100%;
@@ -2474,7 +2481,7 @@ button:focus-visible {
 /* --------------------------------------------------------------------------
    26. NAVEGAÇÃO — MENU MOBILE, SUBMENUS EM ACORDEÃO
    -------------------------------------------------------------------------- */
-@media (max-width: 1024px) {
+@media (max-width: 1280px) {
   .site-nav__list > li {
     flex-direction: column;
     align-items: flex-start;
@@ -2583,24 +2590,29 @@ button:focus-visible {
    .site-nav não é flex no mobile, então .search-wrap só cai em bloco depois
    da lista, igual a qualquer outro conteúdo do acordeão).
    -------------------------------------------------------------------------- */
-@media (min-width: 1025px) {
+@media (min-width: 1281px) {
+  /* Decisão confirmada pelo cliente: os itens principais permanecem SEMPRE
+     numa única fileira horizontal — nunca uma 2ª fileira de itens. Com 8
+     itens + seta + lupa, a fileira pode não caber na largura natural de
+     cada rótulo; em vez de forçar quebra de fileira, cada item (sem
+     flex-shrink:0 na regra base) encolhe e permite que seu PRÓPRIO texto
+     quebre em até 2 linhas dentro do mesmo espaço do item — a seta de
+     submenu continua ao lado do texto (nunca abaixo) porque não há
+     flex-wrap na própria <li>. Ver `--site-nav-min-item` abaixo: impede que
+     um item encolha a ponto de quebrar em 3+ linhas (ilegível) — se não
+     houver espaço nem para isso, o próprio breakpoint do hambúrguer (ver
+     seção 26) é quem decide, nunca uma 2ª fileira aqui. */
   .site-nav {
     display: flex;
     align-items: center;
     gap: var(--space-sm);
   }
 
-  /* Com 8 itens + ícone de busca, o cabeçalho pode ficar justo em algumas
-     larguras — sem isso, um rótulo com 2-3 palavras quebraria NO MEIO
-     (ex.: "PALESTRAS" numa linha e "& WORKSHOPS" na outra). Preferimos que,
-     se precisar, o ITEM INTEIRO desça para uma 2ª linha, nunca o texto de
-     um único item quebrado ao meio. */
-  .site-nav__list {
-    flex-wrap: wrap;
-    row-gap: var(--space-xs);
-  }
   .site-nav__link {
-    white-space: nowrap;
+    /* Sem min-width fixo: cada rótulo encolhe até o tamanho da sua própria
+       palavra mais longa (o mínimo que o texto permite sem overflow) — um
+       piso artificial maior que isso é o que causava rolagem horizontal. */
+    text-align: center;
   }
 }
 
@@ -2677,7 +2689,7 @@ button:focus-visible {
 }
 .search-panel .searchform button svg { width: 16px; height: 16px; }
 
-@media (max-width: 1024px) {
+@media (max-width: 1280px) {
   .search-panel {
     left: var(--space-md);
     right: var(--space-md);
@@ -2706,11 +2718,14 @@ button:focus-visible {
 /* --------------------------------------------------------------------------
    30. ÂNCORAS — compensação da altura do cabeçalho fixo (sticky)
    Sem isso, rolar para #qualquer-id deixaria o início do conteúdo escondido
-   atrás do cabeçalho. O valor é generoso o bastante para a altura real do
-   header nos dois breakpoints (não precisa ser exato — só não pode ser menor).
+   atrás do cabeçalho. --dc-header-height é medido e atualizado em tempo real
+   por main.js (altura real do .site-header, com folga) a cada carregamento,
+   redimensionamento de janela e troca de fonte — 90px aqui é só o valor de
+   reserva para a fração de segundo antes do JS rodar, ou se JS estiver
+   desabilitado.
    -------------------------------------------------------------------------- */
 html {
-  scroll-padding-top: 90px;
+  scroll-padding-top: var(--dc-header-height, 90px);
 }
 @media (prefers-reduced-motion: no-preference) {
   html {

@@ -7,12 +7,42 @@
 (function () {
   'use strict';
 
+  /* ==========================================================================
+     ALTURA REAL DO CABEÇALHO — compensação dinâmica de âncoras
+     Mede .site-header (que muda de altura entre mobile/desktop e conforme o
+     conteúdo real da marca) e grava em --dc-header-height, a variável que
+     style.css usa em "scroll-padding-top" (seção 30) — assim o deslocamento
+     nunca depende de um valor fixo adivinhado. Recalcula ao carregar, ao
+     redimensionar (debounced) e quando as fontes da marca terminam de
+     carregar (podem mudar a altura do cabeçalho depois do primeiro cálculo).
+     ========================================================================== */
+  var siteHeader = document.querySelector('.site-header');
+  if (siteHeader) {
+    var FOLGA_ANCORA = 20; // respiro extra abaixo do cabeçalho, além da altura exata
+    var medirAlturaHeader = function () {
+      var altura = Math.ceil(siteHeader.getBoundingClientRect().height) + FOLGA_ANCORA;
+      document.documentElement.style.setProperty('--dc-header-height', altura + 'px');
+    };
+    medirAlturaHeader();
+
+    var medirHeaderTimeout;
+    window.addEventListener('resize', function () {
+      window.clearTimeout(medirHeaderTimeout);
+      medirHeaderTimeout = window.setTimeout(medirAlturaHeader, 150);
+    });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(medirAlturaHeader);
+    }
+    window.addEventListener('load', medirAlturaHeader);
+  }
+
   var toggle = document.getElementById('navToggle');
   var nav = document.getElementById('siteNav');
 
   if (!toggle || !nav) return;
 
-  var MOBILE_BREAKPOINT = 1024; // mesmo valor de style.css — abaixo disso, o menu é o acordeão mobile.
+  var MOBILE_BREAKPOINT = 1280; // mesmo valor de style.css — abaixo disso, o menu é o acordeão mobile.
   function ehMobile() {
     return window.innerWidth <= MOBILE_BREAKPOINT;
   }
