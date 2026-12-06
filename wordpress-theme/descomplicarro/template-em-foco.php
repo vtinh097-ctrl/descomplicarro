@@ -9,7 +9,6 @@
  * publicação apareça aqui automaticamente, sem editar este arquivo.
  */
 get_header();
-$vid       = get_template_directory_uri() . '/assets/images/placeholder-video.svg';
 $editorias = dc_emfoco_categorias();
 
 // N.01 DESTAQUES + N.02 ÚLTIMAS — cinco matérias mais recentes de todo o site.
@@ -238,18 +237,27 @@ foreach ( $editorias as $slug => $info ) {
   </section>
   <?php endif; ?>
 
+  <?php
+  // N.04 NO YOUTUBE — mesma fonte compartilhada com a Home (inc/youtube.php);
+  // aqui não há campos manuais de contingência (nunca existiram nesta
+  // página), então sem vídeos automáticos a seção inteira é omitida.
+  $dc_emfoco_videos = dc_youtube_videos_automaticos();
+  ?>
+  <?php if ( ! empty( $dc_emfoco_videos ) ) : ?>
   <section class="section section--youtube section--graphite" aria-labelledby="emfoco-youtube-heading">
     <div class="container">
       <div class="section-index section-index--on-dark"><span>N.04</span><span class="section-index__line"></span><span>NO YOUTUBE</span></div>
       <div class="section-heading-row"><h2 id="emfoco-youtube-heading" class="section-heading section-heading--on-dark">NO YOUTUBE</h2></div>
-      <div class="youtube-grid">
-        <?php for ( $i = 1; $i <= 3; $i++ ) : ?>
-        <a href="#" class="video-card" target="_blank" rel="noopener noreferrer" aria-label="Assistir: [ Título do vídeo 0<?php echo (int) $i; ?> ] (abre no YouTube)">
-          <div class="video-card__media"><img src="<?php echo esc_url( $vid ); ?>" alt="" class="video-card__image"></div>
-          <h3 class="video-card__title">[ Título do vídeo 0<?php echo (int) $i; ?> ]</h3>
-          <span class="video-card__date video-card__date--on-dark">[ Data ]</span>
+      <div class="youtube-grid youtube-grid--count-<?php echo (int) count( $dc_emfoco_videos ); ?>">
+        <?php foreach ( $dc_emfoco_videos as $dc_video ) : ?>
+        <a href="<?php echo esc_url( $dc_video['url'] ); ?>" class="video-card" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( 'Assistir: ' . $dc_video['titulo'] . ' (abre no YouTube)' ); ?>">
+          <div class="video-card__media"><img src="<?php echo esc_url( $dc_video['thumbnail'] ); ?>" alt="" class="video-card__image"></div>
+          <h3 class="video-card__title"><?php echo esc_html( $dc_video['titulo'] ); ?></h3>
+          <?php if ( ! empty( $dc_video['data_formatada'] ) ) : ?>
+          <span class="video-card__date video-card__date--on-dark"><?php echo esc_html( $dc_video['data_formatada'] ); ?></span>
+          <?php endif; ?>
         </a>
-        <?php endfor; ?>
+        <?php endforeach; ?>
       </div>
       <div class="section-cta">
         <a href="<?php echo esc_url( dc_option( 'youtube', '#' ) ); ?>" class="btn-bracket btn-bracket--on-dark" target="_blank" rel="noopener noreferrer">
@@ -258,5 +266,6 @@ foreach ( $editorias as $slug => $info ) {
       </div>
     </div>
   </section>
+  <?php endif; ?>
 
 <?php get_footer(); ?>

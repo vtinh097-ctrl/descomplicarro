@@ -152,7 +152,33 @@ get_header();
   </section>
   <?php endif; ?>
 
-  <!-- BLOCO 4 — YOUTUBE -->
+  <?php
+  // BLOCO 4 — YOUTUBE: a integração automática (inc/youtube.php) tem
+  // prioridade quando ativa e com vídeos encontrados; os 3 campos manuais
+  // abaixo só entram em cena como contingência (integração desativada, sem
+  // playlist configurada, ou ainda sem nenhuma sincronização válida). Nunca
+  // mistura as duas fontes, e nunca mostra um card sem título+URL+thumbnail
+  // reais — ele é simplesmente omitido (não um placeholder).
+  $dc_youtube_videos = dc_youtube_videos_automaticos();
+  if ( empty( $dc_youtube_videos ) ) {
+    for ( $dc_i = 1; $dc_i <= 3; $dc_i++ ) {
+      $dc_titulo    = trim( dc_field_raw( "dc_home_video{$dc_i}_titulo", '' ) );
+      $dc_video_url = trim( dc_field_raw( "dc_home_video{$dc_i}_url", '' ) );
+      $dc_thumb_id  = (int) get_post_meta( get_the_ID(), "dc_home_video{$dc_i}_imagem", true );
+      if ( $dc_titulo === '' || $dc_video_url === '' || $dc_video_url === '#' || ! $dc_thumb_id ) {
+        continue;
+      }
+      $dc_youtube_videos[] = array(
+        'titulo'         => $dc_titulo,
+        'url'            => $dc_video_url,
+        'thumbnail'      => dc_image_url( "dc_home_video{$dc_i}_imagem" ),
+        'resumo'         => trim( dc_field_raw( "dc_home_video{$dc_i}_resumo", '' ) ),
+        'data_formatada' => '',
+      );
+    }
+  }
+  ?>
+  <?php if ( ! empty( $dc_youtube_videos ) ) : ?>
   <section class="section section--youtube section--graphite" aria-labelledby="youtube-heading">
     <svg class="section-bg-graphic" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <line x1="520" y1="150" x2="760" y2="65" stroke="#F4F1EA" stroke-width="1.5" opacity="0.1"></line>
@@ -171,18 +197,19 @@ get_header();
         <h2 id="youtube-heading" class="section-heading section-heading--on-dark">NO YOUTUBE</h2>
       </div>
 
-      <div class="youtube-grid">
-        <?php
-        $video_padrao = array( 1 => 'PLACEHOLDER — Título do vídeo 01', 2 => 'PLACEHOLDER — Título do vídeo 02', 3 => 'PLACEHOLDER — Título do vídeo 03' );
-        foreach ( $video_padrao as $i => $titulo_padrao ) :
-          $titulo_atual = dc_field( "dc_home_video{$i}_titulo", $titulo_padrao );
-          ?>
-          <a href="<?php dc_url( "dc_home_video{$i}_url" ); ?>" class="video-card" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( 'Assistir: ' . $titulo_atual . ' (abre no YouTube)' ); ?>">
+      <div class="youtube-grid youtube-grid--count-<?php echo (int) count( $dc_youtube_videos ); ?>">
+        <?php foreach ( $dc_youtube_videos as $dc_video ) : ?>
+          <a href="<?php echo esc_url( $dc_video['url'] ); ?>" class="video-card" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( 'Assistir: ' . $dc_video['titulo'] . ' (abre no YouTube)' ); ?>">
             <div class="video-card__media">
-              <img src="<?php echo esc_url( dc_image_url( "dc_home_video{$i}_imagem", null, 'placeholder-video.svg' ) ); ?>" alt="" class="video-card__image">
+              <img src="<?php echo esc_url( $dc_video['thumbnail'] ); ?>" alt="" class="video-card__image">
             </div>
-            <h3 class="video-card__title"><?php echo esc_html( $titulo_atual ); ?></h3>
-            <p class="video-card__excerpt"><?php dc_text( "dc_home_video{$i}_resumo", 'PLACEHOLDER — pequena chamada do vídeo.' ); ?></p>
+            <h3 class="video-card__title"><?php echo esc_html( $dc_video['titulo'] ); ?></h3>
+            <?php if ( ! empty( $dc_video['resumo'] ) ) : ?>
+              <p class="video-card__excerpt"><?php echo esc_html( $dc_video['resumo'] ); ?></p>
+            <?php endif; ?>
+            <?php if ( ! empty( $dc_video['data_formatada'] ) ) : ?>
+              <span class="video-card__date video-card__date--on-dark"><?php echo esc_html( $dc_video['data_formatada'] ); ?></span>
+            <?php endif; ?>
           </a>
         <?php endforeach; ?>
       </div>
@@ -197,5 +224,6 @@ get_header();
 
     </div>
   </section>
+  <?php endif; ?>
 
 <?php get_footer(); ?>

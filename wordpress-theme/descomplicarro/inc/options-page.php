@@ -30,11 +30,25 @@ function dc_register_options_settings() {
 }
 
 function dc_sanitize_options( $input ) {
+	$options_antigas = get_option( 'dc_options', array() );
+
 	$clean = array();
-	$text_fields = array( 'whatsapp', 'email', 'instagram', 'youtube', 'linkedin', 'tiktok', 'youtube_channel_id' );
+	$text_fields = array( 'whatsapp', 'email', 'instagram', 'youtube', 'linkedin', 'tiktok', 'youtube_channel_id', 'youtube_playlist_id' );
 	foreach ( $text_fields as $f ) {
 		$clean[ $f ] = isset( $input[ $f ] ) ? sanitize_text_field( wp_unslash( $input[ $f ] ) ) : '';
 	}
+	$clean['youtube_playlist_id'] = trim( $clean['youtube_playlist_id'] );
+
+	// Integração automática com o YouTube.
+	$clean['youtube_auto_ativo'] = isset( $input['youtube_auto_ativo'] ) ? 1 : 0;
+	$frequencia = isset( $input['youtube_frequencia'] ) ? sanitize_key( wp_unslash( $input['youtube_frequencia'] ) ) : 'daily';
+	$clean['youtube_frequencia'] = in_array( $frequencia, array( 'hourly', 'sixhours', 'twelvehours', 'daily' ), true ) ? $frequencia : 'daily';
+	$horario = isset( $input['youtube_horario'] ) ? sanitize_text_field( wp_unslash( $input['youtube_horario'] ) ) : '11:00';
+	if ( ! preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/', $horario ) ) {
+		add_settings_error( 'dc_options', 'youtube_horario_invalido', 'Horário de sincronização inválido — mantido o valor anterior.' );
+		$horario = isset( $options_antigas['youtube_horario'] ) ? $options_antigas['youtube_horario'] : '11:00';
+	}
+	$clean['youtube_horario'] = $horario;
 
 	// GI CONECTA.
 	$clean['oficinas_credenciamento_url'] = isset( $input['oficinas_credenciamento_url'] ) ? esc_url_raw( wp_unslash( $input['oficinas_credenciamento_url'] ) ) : '';
@@ -74,6 +88,13 @@ function dc_sanitize_options( $input ) {
 
 	$clean['gsc_verificacao'] = isset( $input['gsc_verificacao'] ) ? sanitize_text_field( wp_unslash( $input['gsc_verificacao'] ) ) : '';
 	$clean['metricas_ativo']  = isset( $input['metricas_ativo'] ) ? 1 : 0;
+
+	// Reage a mudanças no identificador da playlist (invalida o cache de
+	// vídeos antigo e sincroniza de novo na hora) e na frequência/horário/
+	// ativação da integração (reagenda o WP-Cron) — ver inc/youtube.php.
+	if ( function_exists( 'dc_youtube_reagir_a_mudanca_de_config' ) ) {
+		dc_youtube_reagir_a_mudanca_de_config( $options_antigas, $clean );
+	}
 
 	return $clean;
 }
@@ -117,10 +138,52 @@ function dc_render_options_page() {
 			<table class="form-table" role="presentation">
 				<tr><th><label for="dc_instagram">Instagram</label></th><td><input type="url" id="dc_instagram" name="dc_options[instagram]" value="<?php echo esc_attr( $get( 'instagram' ) ); ?>" class="regular-text" placeholder="https://instagram.com/..." /></td></tr>
 				<tr><th><label for="dc_youtube">YouTube (URL do canal)</label></th><td><input type="url" id="dc_youtube" name="dc_options[youtube]" value="<?php echo esc_attr( $get( 'youtube' ) ); ?>" class="regular-text" placeholder="https://youtube.com/@..." /></td></tr>
-				<tr><th><label for="dc_youtube_channel_id">Identificador do canal do YouTube</label></th><td><input type="text" id="dc_youtube_channel_id" name="dc_options[youtube_channel_id]" value="<?php echo esc_attr( $get( 'youtube_channel_id' ) ); ?>" class="regular-text" placeholder="UCxxxxxxxxxxxxxxxxxxxxxx" /><p class="description">Usado futuramente para integração automática com o YouTube (etapa posterior — não implementada ainda).</p></td></tr>
+				<tr><th><label for="dc_youtube_channel_id">Identificador do canal do YouTube</label></th><td><input type="text" id="dc_youtube_channel_id" name="dc_options[youtube_channel_id]" value="<?php echo esc_attr( $get( 'youtube_channel_id' ) ); ?>" class="regular-text" placeholder="UCxxxxxxxxxxxxxxxxxxxxxx" /><p class="description">Apenas referência — a integração automática de vídeos (abaixo) usa o identificador da PLAYLIST, não este.</p></td></tr>
 				<tr><th><label for="dc_linkedin">LinkedIn</label></th><td><input type="url" id="dc_linkedin" name="dc_options[linkedin]" value="<?php echo esc_attr( $get( 'linkedin' ) ); ?>" class="regular-text" placeholder="https://linkedin.com/company/..." /></td></tr>
 				<tr><th><label for="dc_tiktok">TikTok</label></th><td><input type="url" id="dc_tiktok" name="dc_options[tiktok]" value="<?php echo esc_attr( $get( 'tiktok' ) ); ?>" class="regular-text" placeholder="https://tiktok.com/@..." /></td></tr>
 			</table>
+
+			<h2>Integração automática com o YouTube</h2>
+			<p class="description">Exibe automaticamente, na Home e na página Em Foco, os vídeos convencionais mais recentes de uma PLAYLIST do canal oficial — nunca os Shorts, que não entram nessa playlist. Enquanto a playlist não tiver vídeos convencionais adicionados a ela no próprio YouTube, nada aparece aqui mudará o site.</p>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th><label for="dc_youtube_auto_ativo">Integração automática</label></th>
+					<td>
+						<label><input type="checkbox" id="dc_youtube_auto_ativo" name="dc_options[youtube_auto_ativo]" value="1" <?php checked( $get( 'youtube_auto_ativo' ), 1 ); ?> /> Ativar busca automática de vídeos</label>
+						<p class="description">Desativada: o site volta a usar somente os 3 vídeos cadastrados manualmente no editor da Home (ver "N.03 — No YouTube" lá). Nada é apagado ao desativar.</p>
+					</td>
+				</tr>
+				<tr>
+					<th><label for="dc_youtube_playlist_id">Identificador da playlist</label></th>
+					<td>
+						<input type="text" id="dc_youtube_playlist_id" name="dc_options[youtube_playlist_id]" value="<?php echo esc_attr( $get( 'youtube_playlist_id' ) ); ?>" class="regular-text" placeholder="PLxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
+						<p class="description">Crie no YouTube Studio uma playlist pública reunindo só os vídeos convencionais (reviews, procedimentos técnicos, entrevistas, coberturas etc.) — nunca Shorts. Copie o identificador dela aqui (começa com "PL"). Adicionar um vídeo novo à playlist é o suficiente para ele entrar no site na próxima sincronização.</p>
+					</td>
+				</tr>
+				<tr>
+					<th><label for="dc_youtube_frequencia">Frequência de atualização</label></th>
+					<td>
+						<?php $frequencia_atual = $get( 'youtube_frequencia' ) ?: 'daily'; ?>
+						<select id="dc_youtube_frequencia" name="dc_options[youtube_frequencia]">
+							<option value="hourly" <?php selected( $frequencia_atual, 'hourly' ); ?>>A cada hora</option>
+							<option value="sixhours" <?php selected( $frequencia_atual, 'sixhours' ); ?>>A cada 6 horas</option>
+							<option value="twelvehours" <?php selected( $frequencia_atual, 'twelvehours' ); ?>>A cada 12 horas</option>
+							<option value="daily" <?php selected( $frequencia_atual, 'daily' ); ?>>Diariamente (recomendado)</option>
+						</select>
+					</td>
+				</tr>
+				<tr>
+					<th><label for="dc_youtube_horario">Horário da sincronização diária</label></th>
+					<td>
+						<input type="time" id="dc_youtube_horario" name="dc_options[youtube_horario]" value="<?php echo esc_attr( $get( 'youtube_horario' ) ?: '11:00' ); ?>" />
+						<p class="description">Horário de Brasília (America/Sao_Paulo). Usado apenas quando a frequência acima é "Diariamente".</p>
+					</td>
+				</tr>
+			</table>
+
+			<?php if ( function_exists( 'dc_youtube_render_status_panel' ) ) : ?>
+				<?php dc_youtube_render_status_panel(); ?>
+			<?php endif; ?>
 
 			<h2>GI CONECTA</h2>
 			<table class="form-table" role="presentation">

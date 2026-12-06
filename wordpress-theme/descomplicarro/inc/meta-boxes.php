@@ -110,6 +110,16 @@ function dc_save_meta_boxes( $post_id ) {
 		}
 	}
 
+	// Regra editorial obrigatória (integração automática com o YouTube, ver
+	// inc/youtube.php): os vídeos manuais da Home também nunca podem ser um
+	// YouTube Short — um link /shorts/ nunca é salvo nestes 3 campos.
+	foreach ( array( 'dc_home_video1_url', 'dc_home_video2_url', 'dc_home_video3_url' ) as $video_url_key ) {
+		$valor_salvo = get_post_meta( $post_id, $video_url_key, true );
+		if ( $valor_salvo && preg_match( '#youtube\.com/shorts/#i', $valor_salvo ) ) {
+			delete_post_meta( $post_id, $video_url_key );
+		}
+	}
+
 	$image_keys = isset( $_POST['dc_image_keys'] ) ? array_map( 'sanitize_key', explode( ',', $_POST['dc_image_keys'] ) ) : array();
 	foreach ( $image_keys as $key ) {
 		if ( ! isset( $_POST[ $key ] ) ) {
@@ -182,13 +192,14 @@ function dc_render_meta_box_home( $post ) {
 	dc_admin_url( $post, 'dc_home_ad2_url', 'Link do anunciante' );
 	dc_admin_image( $post, 'dc_home_ad2_imagem', 'Imagem/banner' );
 
-	dc_admin_section_title( 'N.03 — No YouTube (3 vídeos)' );
+	dc_admin_section_title( 'N.03 — No YouTube (3 vídeos manuais)' );
+	echo '<p style="color:#646970;">Usados apenas quando a integração automática (Configurações Descomplicarro → Redes sociais) estiver desativada ou sem vídeos ainda. Título, URL e thumbnail precisam ser preenchidos para o vídeo aparecer — nenhum é exibido pela metade.</p>';
 	dc_admin_url( $post, 'dc_home_youtube_botao_url', 'URL do canal oficial (botão "Assista no YouTube")', 'Se vazio, usa a URL cadastrada em Configurações Descomplicarro.' );
 	for ( $i = 1; $i <= 3; $i++ ) {
 		echo '<p style="font-weight:600;margin-bottom:2px;">Vídeo ' . $i . '</p>';
 		dc_admin_text( $post, "dc_home_video{$i}_titulo", 'Título' );
 		dc_admin_textarea( $post, "dc_home_video{$i}_resumo", 'Chamada', '', 2 );
-		dc_admin_url( $post, "dc_home_video{$i}_url", 'URL do vídeo no YouTube' );
+		dc_admin_url( $post, "dc_home_video{$i}_url", 'URL do vídeo no YouTube', 'Nunca um link de YouTube Short (youtube.com/shorts/...) — é bloqueado automaticamente ao salvar.' );
 		dc_admin_image( $post, "dc_home_video{$i}_imagem", 'Thumbnail' );
 	}
 
