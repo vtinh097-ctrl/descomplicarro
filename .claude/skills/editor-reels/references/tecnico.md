@@ -54,6 +54,13 @@ Modelo completo: `templates/projeto.exemplo.json`. Tempos de `segmentos` são **
 - A grade de quadros de cada segmento é ancorada no ponto de corte (`fps=…:start_time=0`): gravações de celular
   com tempos irregulares chegavam a adiantar a imagem 2 quadros (66 ms) em alguns cortes — detectado pelo QA
   (casamento de quadros) em 27/11/2026 e corrigido.
+- **Áudio que começa depois do vídeo no contêiner** (`start_time` do áudio > 0, comum em .MOV exportado/reprocessado):
+  a decodificação crua do ffmpeg descarta esse atraso, então transcrição, silêncios e refino de bordas ficavam
+  adiantados em relação ao render (que busca com `-ss` na linha do tempo do contêiner) e **cada corte comia a última
+  palavra do trecho** (caso real 16/12/2026: atraso de 0,664 s). `rl_common.decode_audio_mono` agora recoloca o
+  atraso como silêncio no início. Ao receber material: `ffprobe -show_entries stream=codec_type,start_time` — se o
+  áudio não começar em 0, conferir que a transcrição foi feita depois desta correção. Verificação final que pega
+  qualquer palavra perdida: transcrever o vídeo exportado e comparar a sequência de palavras com a da origem.
 - Cada segmento é lido com busca precisa (`-ss/-t` na entrada) e cortado em **número inteiro de quadros**; o áudio é cortado no mesmo número exato de amostras (1600 amostras/quadro a 30 fps). Sem deriva acumulada.
 - Reenquadramento: maior área 9:16 da origem ÷ zoom, centrada em (x, y), escalada com lanczos. Ampliação > 1,25× gera aviso; > 2× é bloqueio editorial (aviso forte).
 - HDR (HLG/PQ de celular) → tonemap para SDR BT.709. VFR → fps constante. Rotação de metadado respeitada.

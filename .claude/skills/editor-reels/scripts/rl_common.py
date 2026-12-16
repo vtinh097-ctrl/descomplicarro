@@ -234,8 +234,27 @@ def extract_frame(path, t: float, out_png, width=None, vf_extra=None):
 
 
 def decode_audio_mono(path, rate=16000, ss=None, t=None):
-    """Decodifica áudio para numpy float32 mono."""
+    """Decodifica áudio para numpy float32 mono, na LINHA DO TEMPO DO CONTÊINER.
+
+    Alguns arquivos (.MOV exportados/reprocessados) têm o áudio começando depois do vídeo
+    (start_time do áudio > 0). O ffmpeg em saída crua descarta esse atraso, e os tempos de
+    palavra/silêncio ficariam adiantados em relação ao render (que usa -ss na linha do tempo
+    do contêiner) — cada corte comeria o fim da fala. Aqui o atraso é recolocado como silêncio.
+    """
     import numpy as np
+    lead = 0.0
+    try:
+        p = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,start_time",
+                            "-of", "json", str(path)], capture_output=True, text=True)
+        sts = {}
+        for st in json.loads(p.stdout or "{}").get("streams", []):
+            if st.get("start_time") not in (None, "N/A"):
+                sts.setdefault(st.get("codec_type"), float(st["start_time"]))
+        if "audio" in sts:
+            ref = sts.get("video", min(sts.values()))
+            lead = sts["audio"] - ref
+    except Exception:
+        lead = 0.0
     cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error"]
     if ss is not None:
         cmd += ["-ss", f"{ss:.3f}"]
@@ -245,7 +264,13 @@ def decode_audio_mono(path, rate=16000, ss=None, t=None):
     proc = subprocess.run(cmd, capture_output=True)
     if proc.returncode != 0:
         die(f"falha ao decodificar áudio de {path}: {proc.stderr.decode()[-500:]}")
-    return np.frombuffer(proc.stdout, dtype=np.float32)
+    x = np.frombuffer(proc.stdout, dtype=np.float32)
+    pad = lead - (ss or 0.0)
+    if pad > 0.001:
+        x = np.concatenate([np.zeros(int(round(pad * rate)), np.float32), x])
+        if t is not None:
+            x = x[:int(round(t * rate))]
+    return x
 
 
 def contact_sheet(images: list[tuple[str, str]], out_path, cols=4, thumb_w=270, title=None):
